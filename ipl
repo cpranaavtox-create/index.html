@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>IPL Auction Game</title>
+<style>
+body { font-family: Arial, sans-serif; background:#0f172a; color:white; margin:0; padding:0; }
+header { background:#020617; padding:16px; text-align:center; font-size:22px; }
+.container { padding:20px; max-width:900px; margin:auto; }
+.card { background:#020617; padding:16px; border-radius:8px; margin-bottom:16px; }
+button { padding:10px 16px; border:none; border-radius:6px; cursor:pointer; background:#22c55e; color:black; font-weight:bold; }
+button:disabled { background:#334155; color:#94a3b8; }
+.flex { display:flex; justify-content:space-between; align-items:center; }
+.log { background:black; padding:10px; height:150px; overflow-y:auto; font-size:14px; }
+.team { margin-bottom:10px; }
+</style>
+</head>
+<body>
+
+<header>🏏 IPL AUCTION GAME</header>
+
+<div class="container">
+
+<div class="card">
+<h3>Current Player</h3>
+<div id="player"></div>
+<div class="flex">
+<button onclick="bid()">BID</button>
+<button onclick="passBid()">PASS</button>
+</div>
+</div>
+
+<div class="card">
+<h3>Your Team (₹<span id="budget"></span> Cr)</h3>
+<div id="yourTeam"></div>
+</div>
+
+<div class="card">
+<h3>Auction Log</h3>
+<div class="log" id="log"></div>
+</div>
+
+</div>
+
+<script>
+// ---------------- DATA ----------------
+const players = [
+  {name:"Virat Kohli", role:"Batsman", base:2, rating:9},
+  {name:"Rohit Sharma", role:"Batsman", base:2, rating:9},
+  {name:"Jasprit Bumrah", role:"Bowler", base:2, rating:9},
+  {name:"Hardik Pandya", role:"All-Rounder", base:2, rating:8},
+  {name:"MS Dhoni", role:"Wicket-Keeper", base:2, rating:8},
+  {name:"Rashid Khan", role:"Bowler", base:2, rating:9},
+  {name:"Surya Kumar Yadav", role:"Batsman", base:2, rating:9},
+  {name:"Ravindra Jadeja", role:"All-Rounder", base:2, rating:8}
+];
+
+// ---------------- GAME STATE ----------------
+let index = 0;
+let currentBid = 0;
+let highestBidder = null;
+
+let user = { name:"YOU", budget:100, squad:[], needs:{Batsman:2,Bowler:2,"All-Rounder":1,"Wicket-Keeper":1}};
+let aiTeams = [
+  createAI("CSK"),
+  createAI("MI"),
+  createAI("KKR"),
+  createAI("RCB")
+];
+
+// ---------------- FUNCTIONS ----------------
+function createAI(name){
+  return {
+    name,
+    budget:100,
+    squad:[],
+    needs:{Batsman:2,Bowler:2,"All-Rounder":1,"Wicket-Keeper":1}
+  }
+}
+
+function log(msg){
+  const el = document.getElementById("log");
+  el.innerHTML += msg + "<br>";
+  el.scrollTop = el.scrollHeight;
+}
+
+function showPlayer(){
+  if(index >= players.length){
+    log("<b>Auction Over!</b>");
+    return;
+  }
+  const p = players[index];
+  currentBid = p.base;
+  highestBidder = null;
+  document.getElementById("player").innerHTML =
+    `<b>${p.name}</b><br>Role: ${p.role}<br>Base Price: ₹${p.base} Cr<br>Current Bid: ₹${currentBid} Cr`;
+  document.getElementById("budget").innerText = user.budget;
+}
+
+function bid(){
+  if(user.budget >= currentBid + 1){
+    currentBid++;
+    highestBidder = user;
+    log(`YOU bid ₹${currentBid} Cr`);
+    aiTurn();
+    updatePlayer();
+  }
+}
+
+function passBid(){
+  aiTurn(true);
+}
+
+function aiTurn(force=false){
+  const p = players[index];
+  aiTeams.forEach(ai=>{
+    if(ai.budget > currentBid && ai.needs[p.role] > 0){
+      if(Math.random() < (p.rating/10)){
+        currentBid++;
+        highestBidder = ai;
+        log(`${ai.name} bids ₹${currentBid} Cr`);
+      }
+    }
+  });
+  if(force) finalize();
+}
+
+function finalize(){
+  const p = players[index];
+  if(highestBidder){
+    highestBidder.budget -= currentBid;
+    highestBidder.squad.push(p);
+    highestBidder.needs[p.role] = Math.max(0, highestBidder.needs[p.role]-1);
+    log(`<b>${highestBidder.name} wins ${p.name} for ₹${currentBid} Cr</b>`);
+  } else {
+    log(`${p.name} UNSOLD`);
+  }
+  index++;
+  updateYourTeam();
+  showPlayer();
+}
+
+function updatePlayer(){
+  document.getElementById("player").innerHTML += `<br><b>Current Bid: ₹${currentBid} Cr</b>`;
+}
+
+function updateYourTeam(){
+  document.getElementById("yourTeam").innerHTML =
+    user.squad.map(p=>`${p.name} (${p.role})`).join("<br>");
+}
+
+// ---------------- START ----------------
+showPlayer();
+</script>
+
+</body>
+</html>
